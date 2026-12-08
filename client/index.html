@@ -736,7 +736,11 @@ applyTheme(savedTheme);
 $("themeToggle")?.addEventListener("click",()=>{
   const next = document.body.getAttribute("data-theme")==="dark" ? "light" : "dark";
   applyTheme(next);
-  try{localStorage.setItem(THEME_KEY,next)}catch{}
+  try {
+  localStorage.setItem(THEME_KEY, next);
+} catch {
+  // Abaikan jika penyimpanan tema tidak tersedia.
+}
 });
 
 
@@ -844,9 +848,10 @@ async function apiRequest(path, options = {}) {
       headers
     });
   } catch (error) {
-    throw new Error(
-      "Tidak dapat terhubung ke server Odette. Pastikan backend sedang berjalan."
-    );
+  throw new Error(
+    "Tidak dapat terhubung ke server Odette. Pastikan backend sedang berjalan.",
+    { cause: error }
+  );
   }
 
   const raw = await response.text();
@@ -1320,7 +1325,7 @@ function renderDashboard() {
 
         const status = statusFor(schedule);
 
-        let actions = "";
+        let actions;
 
         if (status === "Belum diminum") {
           actions = `
