@@ -252,6 +252,7 @@ tr:last-child td{border-bottom:0}
 .pill.red{background:#fff0f1;color:#c84250}
 .pill.blue{background:#eaf3ff;color:#246bd2}
 .med-name{display:flex;align-items:center;gap:9px;font-weight:750}
+ .med-thumb{width:40px;height:40px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .med-icon{
   width:32px;
   height:32px;
@@ -898,7 +899,8 @@ async function loadData() {
     id: Number(m.id),
     name: m.name || "",
     dose: m.dosage || "",
-    description: m.description || ""
+    description: m.description || "",
+    imageUrl: m.image_url || null
   }));
 
   schedules = (scheduleResult.data || []).map(s => ({
@@ -1398,7 +1400,9 @@ function renderMedicines() {
         <tr>
           <td>
             <div class="med-name">
-              <span class="med-icon">💊</span>
+              ${medicine.imageUrl
+                ? `<img class="med-thumb" src="${escapeHtml(medicine.imageUrl)}" alt="Foto ${escapeHtml(medicine.name)}">`
+                : '<span class="med-icon">💊</span>'}
               ${escapeHtml(medicine.name)}
             </div>
           </td>
@@ -1434,7 +1438,8 @@ function openMedicine(id = null) {
     id: null,
     name: "",
     dose: "",
-    description: ""
+    description: "",
+    imageUrl: null
   };
 
   openModal(
@@ -1459,6 +1464,15 @@ function openMedicine(id = null) {
           <label>Deskripsi (opsional)</label>
           <textarea name="description" rows="3"
             placeholder="Catatan obat">${escapeHtml(data.description)}</textarea>
+        </div>
+
+        <div class="field">
+          <label>Foto obat (JPG, PNG, WebP, maksimal 2 MB)</label>
+          ${data.imageUrl
+            ? `<img src="${escapeHtml(data.imageUrl)}" alt="Foto obat saat ini" style="width:96px;height:96px;object-fit:cover;border-radius:12px;margin-bottom:8px">`
+            : ""}
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp">
+          <small class="muted">Foto disimpan di Neon Object Storage.</small>
         </div>
 
         <div class="toolbar" style="justify-content:flex-end">
@@ -1489,15 +1503,34 @@ function openMedicine(id = null) {
     submit.disabled = true;
 
     try {
+      const imageFile = form.get("image");
+      if (imageFile && imageFile.size > 2 * 1024 * 1024) {
+        throw new Error("Ukuran foto maksimal 2 MB.");
+      }
+      if (imageFile && imageFile.size > 0 &&
+          !["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {
+        throw new Error("Format foto harus JPG, PNG, atau WebP.");
+      }
+
+      let savedMedication;
       if (data.id) {
-        await apiRequest(`/medications/${data.id}`, {
+        savedMedication = await apiRequest(`/medications/${data.id}`, {
           method: "PUT",
           body: JSON.stringify(payload)
         });
       } else {
-        await apiRequest("/medications", {
+        savedMedication = await apiRequest("/medications", {
           method: "POST",
           body: JSON.stringify(payload)
+        });
+      }
+
+      const savedId = data.id || savedMedication.data.id;
+      if (imageFile && imageFile.size > 0) {
+        await apiRequest(`/medications/${savedId}/image`, {
+          method: "POST",
+          headers: { "Content-Type": imageFile.type },
+          body: imageFile
         });
       }
 
