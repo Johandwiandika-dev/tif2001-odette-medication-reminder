@@ -1426,7 +1426,11 @@ async function renderMedicines(page = medicinePagination.page) {
   try {
     const result = await apiRequest("/medications?" + params.toString());
     if (requestId !== medicineRequestSequence) return;
-    medicinePageRows = result.data || [];
+    medicinePageRows = (result.data || []).map(medicine => ({
+      ...medicine,
+      imageUrl: medicine.image_url || null,
+      category: medicine.category || "Lainnya"
+    }));
     medicinePagination = result.pagination || medicinePagination;
   } catch (error) {
     if (requestId === medicineRequestSequence) toast(error.message);
@@ -1463,7 +1467,6 @@ async function renderMedicines(page = medicinePagination.page) {
         <td colspan="5" class="empty">Data obat belum tersedia.</td>
       </tr>
     `;
-}
 
   const { page: currentPage, total, totalPages } = medicinePagination;
   $("medicinePagination").innerHTML = total
