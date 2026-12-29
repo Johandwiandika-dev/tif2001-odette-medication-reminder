@@ -38,7 +38,7 @@ function signedUrl(method, key) {
   const endpoint = new URL(cfg.endpoint);
   const path = '/' + [BUCKET, ...key.split('/')].map(encode).join('/');
   const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\\.\\d{3}/g, '');
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
   const date = amzDate.slice(0, 8);
   const scope = date + '/' + cfg.region + '/s3/aws4_request';
   const params = {
@@ -49,9 +49,9 @@ function signedUrl(method, key) {
     'X-Amz-SignedHeaders': 'host'
   };
   const canonicalQuery = Object.keys(params).sort().map(k => encode(k) + '=' + encode(params[k])).join('&');
-  const canonicalHeaders = 'host:' + endpoint.host + '\\n';
-  const canonicalRequest = [method, path, canonicalQuery, canonicalHeaders, 'host', 'UNSIGNED-PAYLOAD'].join('\\n');
-  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, hash(canonicalRequest)].join('\\n');
+  const canonicalHeaders = 'host:' + endpoint.host + '\n';
+  const canonicalRequest = [method, path, canonicalQuery, canonicalHeaders, 'host', 'UNSIGNED-PAYLOAD'].join('\n');
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, hash(canonicalRequest)].join('\n');
   const kDate = hmac('AWS4' + cfg.secretKey, date);
   const kRegion = hmac(kDate, cfg.region);
   const kService = hmac(kRegion, 's3');
