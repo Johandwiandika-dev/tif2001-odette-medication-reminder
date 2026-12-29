@@ -756,7 +756,7 @@ $("themeToggle")?.addEventListener("click",()=>{
 
 
 const API_BASE_URL = (
-  window.ODETTE_API_BASE_URL || "http://localhost:5000/api/v1"
+  window.location.origin + "/api/v1"
 ).replace(/\/$/, "");
 
 const TOKEN_KEY = "odette_access_token";
