@@ -2,10 +2,8 @@
 
 Alamat dasar lokal: `http://localhost:5000/api/v1`.
 
-Semua permintaan yang memerlukan akun harus mengirim header:
-`Authorization: Bearer <token>`.
-
-Format data dan waktu menggunakan JSON. Tanggal menggunakan `YYYY-MM-DD`, sedangkan waktu menggunakan `HH:mm`.
+Semua endpoint privat memerlukan header `Authorization: Bearer <token>`.
+Tanggal menggunakan format `YYYY-MM-DD`, waktu menggunakan `HH:mm`, dan payload menggunakan JSON kecuali endpoint upload gambar.
 
 ## Pemeriksaan layanan
 
@@ -25,9 +23,7 @@ Mengembalikan data pengguna tanpa hash kata sandi dan token akses.
 
 Isi: `{ "email": "nama@email.com", "password": "kata-sandi" }`.
 
-Mengembalikan data pengguna dan token akses apabila kredensial benar.
-
-Token berlaku selama 24 jam. Kata sandi disimpan sebagai hash scrypt dengan salt acak, bukan teks biasa.
+Mengembalikan data pengguna dan token akses apabila kredensial benar. Token berlaku selama 24 jam. Kata sandi disimpan sebagai hash scrypt dengan salt acak.
 
 ## Obat
 
@@ -35,21 +31,41 @@ Semua alamat berikut memerlukan autentikasi.
 
 ### GET `/medications`
 
-Mengambil daftar obat milik pengguna yang sedang masuk. Mendukung query `page` (default 1), `limit` (default 10, maksimum 100), `search` (mencari nama/deskripsi), dan `category` (Obat Bebas, Resep Dokter, Vitamin, Suplemen, atau Lainnya). Respons berisi `data` dan metadata `pagination` (`page`, `limit`, `total`, `totalPages`).
+Mengambil daftar obat milik pengguna. Parameter query:
+- `page`: nomor halaman, default 1.
+- `limit`: jumlah data per halaman, default 10 dan maksimum 100.
+- `search`: pencarian pada nama atau deskripsi obat.
+- `category`: filter kategori `Obat Bebas`, `Resep Dokter`, `Vitamin`, `Suplemen`, atau `Lainnya`.
+
+Respons memuat `data` dan `pagination` yang berisi `page`, `limit`, `total`, serta `totalPages`.
+
+Contoh: `GET /medications?page=2&limit=10&search=vitamin&category=Vitamin`.
 
 ### POST `/medications`
 
-Isi: `{ "name": "Vitamin", "dosage": "1 tablet", "description": "Catatan" }`.
+Isi: `{ "name": "Vitamin C", "dosage": "1 tablet", "description": "Catatan", "category": "Vitamin" }`.
+
+Kategori yang didukung: `Obat Bebas`, `Resep Dokter`, `Vitamin`, `Suplemen`, dan `Lainnya`.
 
 ### PUT `/medications/:id`
 
-Mengubah nama, dosis, dan deskripsi obat milik pengguna.
+Mengubah nama, dosis, deskripsi, dan kategori obat milik pengguna.
 
 ### DELETE `/medications/:id`
 
 Menghapus obat milik pengguna. Pengingat dan riwayat terkait mengikuti aturan penghapusan berantai pada basis data.
 
-### POST `/medications/:id/image`\n\nMengunggah gambar JPG, PNG, atau WebP sebagai raw request body dengan `Content-Type` yang sesuai. Ukuran maksimal 2 MB. Server memeriksa signature file sebelum menyimpan ke Neon Object Storage.\n\n## Dashboard\n\n### GET `/dashboard/stats`\n\nMengembalikan ringkasan jumlah obat dan jadwal hari ini, termasuk status Diminum, Terlewat, dan Belum diminum. Perhitungan dilakukan di PostgreSQL untuk pengguna yang sedang masuk.\n\n## Pengingat
+### POST `/medications/:id/image`
+
+Mengunggah gambar sebagai raw request body dengan `Content-Type` `image/jpeg`, `image/png`, atau `image/webp`. Ukuran maksimal 2 MB. Server memeriksa signature file sebelum menyimpan ke Neon Object Storage.
+
+## Dashboard
+
+### GET `/dashboard/stats`
+
+Mengembalikan jumlah obat dan ringkasan jadwal hari ini: total jadwal, Diminum, Terlewat, dan Belum diminum. Perhitungan dilakukan di PostgreSQL dan dibatasi untuk pengguna yang sedang masuk.
+
+## Pengingat
 
 ### GET `/reminders`
 
@@ -81,6 +97,14 @@ Isi: `{ "taken_on": "2026-11-18", "status": "Diminum", "notes": "" }`.
 
 Status yang didukung: `Diminum` atau `Terlewat`. Satu pengingat hanya memiliki satu catatan per tanggal; pengiriman ulang pada tanggal yang sama memperbarui catatan.
 
+### DELETE `/history/reminders/:id/logs`
+
+Menghapus catatan status konsumsi pada tanggal yang dikirim.
+
+### DELETE `/history`
+
+Menghapus seluruh riwayat konsumsi milik pengguna.
+
 ## Format kesalahan
 
 Kesalahan dikembalikan sebagai JSON dengan properti `message`. Kode umum: 400 (data tidak valid), 401 (belum masuk atau token tidak valid), 404 (data tidak ditemukan), 409 (email sudah digunakan), dan 500 (kesalahan server).
@@ -88,10 +112,6 @@ Kesalahan dikembalikan sebagai JSON dengan properti `message`. Kode umum: 400 (d
 ## Catatan keamanan
 
 - Jangan mengirim kata sandi database atau rahasia token ke frontend.
-- Token harus disimpan dan dikirim dengan perlindungan yang sesuai.
 - API membatasi akses data berdasarkan ID pengguna dari token, bukan ID pengguna yang dikirim browser.
 - Gunakan HTTPS saat aplikasi dipasang di lingkungan produksi.
-
-### DELETE `/history`
-
-Menghapus seluruh riwayat konsumsi milik pengguna yang sedang masuk.
+- Jangan gunakan connection string production untuk pengembangan atau pengujian.
