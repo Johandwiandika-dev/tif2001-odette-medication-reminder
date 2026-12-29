@@ -35,7 +35,7 @@ Semua alamat berikut memerlukan autentikasi.
 
 ### GET `/medications`
 
-Mengambil daftar obat milik pengguna yang sedang masuk.
+Mengambil daftar obat milik pengguna yang sedang masuk. Mendukung query `page` (default 1), `limit` (default 10, maksimum 100), `search` (mencari nama/deskripsi), dan `category` (Obat Bebas, Resep Dokter, Vitamin, Suplemen, atau Lainnya). Respons berisi `data` dan metadata `pagination` (`page`, `limit`, `total`, `totalPages`).
 
 ### POST `/medications`
 
@@ -49,7 +49,7 @@ Mengubah nama, dosis, dan deskripsi obat milik pengguna.
 
 Menghapus obat milik pengguna. Pengingat dan riwayat terkait mengikuti aturan penghapusan berantai pada basis data.
 
-## Pengingat
+### POST `/medications/:id/image`\n\nMengunggah gambar JPG, PNG, atau WebP sebagai raw request body dengan `Content-Type` yang sesuai. Ukuran maksimal 2 MB. Server memeriksa signature file sebelum menyimpan ke Neon Object Storage.\n\n## Dashboard\n\n### GET `/dashboard/stats`\n\nMengembalikan ringkasan jumlah obat dan jadwal hari ini, termasuk status Diminum, Terlewat, dan Belum diminum. Perhitungan dilakukan di PostgreSQL untuk pengguna yang sedang masuk.\n\n## Pengingat
 
 ### GET `/reminders`
 
