@@ -1,63 +1,97 @@
-# API Specifications
+# Spesifikasi API Odette
 
-## Project
-TIF2001 Odette Medication Reminder
+Alamat dasar lokal: `http://localhost:5000/api/v1`.
 
-## Base URL
-http://localhost:5000/api/v1
+Semua permintaan yang memerlukan akun harus mengirim header:
+`Authorization: Bearer <token>`.
 
-## Authentication
+Format data dan waktu menggunakan JSON. Tanggal menggunakan `YYYY-MM-DD`, sedangkan waktu menggunakan `HH:mm`.
 
-### Register
-- Method: POST
-- Endpoint: /auth/register
-- Description: Register a new user.
+## Pemeriksaan layanan
 
-### Login
-- Method: POST
-- Endpoint: /auth/login
-- Description: Authenticate user and return JWT token.
+| Metode | Alamat | Akses | Keterangan |
+|---|---|---|---|
+| GET | `/health` | Publik | Memeriksa API dan koneksi PostgreSQL. |
 
-## Medications
+## Autentikasi
 
-### Get Medications
-- Method: GET
-- Endpoint: /medications
-- Description: Get medications belonging to the authenticated user.
+### POST `/auth/register`
 
-### Add Medication
-- Method: POST
-- Endpoint: /medications
-- Description: Add a new medication.
+Isi: `{ "name": "Nama", "email": "nama@email.com", "password": "minimal-8-karakter" }`.
 
-### Update Medication
-- Method: PUT
-- Endpoint: /medications/:id
-- Description: Update medication information.
+Mengembalikan data pengguna tanpa hash kata sandi dan token akses.
 
-### Delete Medication
-- Method: DELETE
-- Endpoint: /medications/:id
-- Description: Delete a medication.
+### POST `/auth/login`
 
-## Reminders
+Isi: `{ "email": "nama@email.com", "password": "kata-sandi" }`.
 
-### Get Reminders
-- Method: GET
-- Endpoint: /reminders
-- Description: Get reminders belonging to the authenticated user.
+Mengembalikan data pengguna dan token akses apabila kredensial benar.
 
-### Add Reminder
-- Method: POST
-- Endpoint: /reminders
-- Description: Create a medication reminder.
+Token berlaku selama 24 jam. Kata sandi disimpan sebagai hash scrypt dengan salt acak, bukan teks biasa.
 
-### Update Reminder
-- Method: PUT
-- Endpoint: /reminders/:id
-- Description: Update a reminder.
+## Obat
 
-### Delete Reminder
-- Method: DELETE
-- Endpoint: /reminders/:id
-- Description: Delete a reminder.
+Semua alamat berikut memerlukan autentikasi.
+
+### GET `/medications`
+
+Mengambil daftar obat milik pengguna yang sedang masuk.
+
+### POST `/medications`
+
+Isi: `{ "name": "Vitamin", "dosage": "1 tablet", "description": "Catatan" }`.
+
+### PUT `/medications/:id`
+
+Mengubah nama, dosis, dan deskripsi obat milik pengguna.
+
+### DELETE `/medications/:id`
+
+Menghapus obat milik pengguna. Pengingat dan riwayat terkait mengikuti aturan penghapusan berantai pada basis data.
+
+## Pengingat
+
+### GET `/reminders`
+
+Mengambil jadwal pengingat milik pengguna.
+
+### POST `/reminders`
+
+Isi: `{ "medication_id": 1, "reminder_time": "08:00", "dose": "1 tablet", "frequency": "Setiap Hari", "start_date": "2026-11-18", "end_date": null }`.
+
+Frekuensi yang didukung: `Setiap Hari`, `Hari kerja`, dan `Satu kali`.
+
+### PUT `/reminders/:id`
+
+Mengubah pengingat. Isi data mengikuti format pembuatan pengingat dan dapat menyertakan `is_active`.
+
+### DELETE `/reminders/:id`
+
+Menghapus pengingat milik pengguna.
+
+## Riwayat konsumsi
+
+### GET `/history`
+
+Mengambil riwayat konsumsi milik pengguna.
+
+### POST `/history/reminders/:id/logs`
+
+Isi: `{ "taken_on": "2026-11-18", "status": "Diminum", "notes": "" }`.
+
+Status yang didukung: `Diminum` atau `Terlewat`. Satu pengingat hanya memiliki satu catatan per tanggal; pengiriman ulang pada tanggal yang sama memperbarui catatan.
+
+## Format kesalahan
+
+Kesalahan dikembalikan sebagai JSON dengan properti `message`. Kode umum: 400 (data tidak valid), 401 (belum masuk atau token tidak valid), 404 (data tidak ditemukan), 409 (email sudah digunakan), dan 500 (kesalahan server).
+
+## Catatan keamanan
+
+- Jangan mengirim kata sandi database atau rahasia token ke frontend.
+- Token harus disimpan dan dikirim dengan perlindungan yang sesuai.
+- API membatasi akses data berdasarkan ID pengguna dari token, bukan ID pengguna yang dikirim browser.
+- Gunakan HTTPS saat aplikasi dipasang di lingkungan produksi.
+
+### DELETE `/history`
+
+Menghapus seluruh riwayat konsumsi milik pengguna yang sedang masuk.

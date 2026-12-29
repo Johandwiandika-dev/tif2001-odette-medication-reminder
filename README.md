@@ -1,203 +1,179 @@
 # Odette Medication Reminder
 
-## 1. Project Overview
+Odette adalah aplikasi pengelolaan data obat, jadwal pengingat, dan riwayat konsumsi obat. Repository ini dikembangkan untuk mata kuliah Software Development (TIF2001).
 
-**Odette Medication Reminder** adalah proyek aplikasi pengingat konsumsi obat yang dikembangkan untuk membantu pengguna mengelola data obat dan jadwal pengingat secara lebih teratur.
+## Status pengembangan
 
-Proyek ini dikembangkan sebagai bagian dari mata kuliah **Software Development (TIF2001)** dengan menerapkan kolaborasi tim menggunakan Git dan GitHub.
+Branch `feature/fullstack-integration` menjadi ruang integrasi frontend, backend, dan PostgreSQL. Implementasi saat ini terdiri dari:
 
-### Project Objectives
+- **Frontend:** HTML, CSS, dan JavaScript pada `client/` (belum menggunakan React/Vite).
+- **Backend:** Node.js dan Express 5 pada `server/`.
+- **Database:** PostgreSQL melalui Neon.
+- **Dokumentasi:** `docs/`.
+- **Otomatisasi:** GitHub Actions pada `.github/workflows/`.
 
-- Membantu pengguna mencatat dan mengelola data obat.
-- Menyediakan fitur pengelolaan jadwal pengingat konsumsi obat.
-- Menyediakan autentikasi pengguna melalui registrasi dan login.
-- Membangun aplikasi dengan pemisahan frontend, backend, dan dokumentasi.
-- Menerapkan version control, code review, serta automated validation melalui GitHub Actions.
+Backend menyediakan autentikasi, CRUD obat, CRUD pengingat, riwayat konsumsi, dan pemeriksaan kesehatan layanan. Frontend terhubung ke API untuk autentikasi, pengelolaan obat, jadwal, dan riwayat.
 
-### Planned Features
+Aplikasi masih dalam tahap pengembangan. Notifikasi ketika browser tertutup dan pengujian end-to-end masih menjadi pekerjaan lanjutan. Jangan gunakan versi ini sebagai aplikasi produksi sebelum pengujian keamanan dan fungsional selesai.
 
-- User registration and login.
-- Medication data management.
-- Medication reminder scheduling.
-- Frontend form validation.
-- Backend API dan integrasi database PostgreSQL.
+## Persiapan
 
-*Catatan: fitur-fitur tersebut merupakan target pengembangan dan belum tentu seluruhnya tersedia pada versi saat ini.*
+Persyaratan:
 
-## 2. Technology Stack
+- Node.js 20 atau lebih baru.
+- npm.
+- Akun/proyek PostgreSQL di Neon.
+- Python 3 untuk menjalankan frontend statis (atau server file statis lain).
 
-Teknologi yang direncanakan untuk pengembangan proyek ini meliputi:
+## Persiapan database Neon
 
-- **Frontend:** React dan Vite.
-- **Backend:** Node.js dan Express.js.
-- **Database:** PostgreSQL menggunakan Neon.
-- **Version Control:** Git dan GitHub.
-- **DevOps:** GitHub Actions untuk validasi repository dan pengembangan CI.
-- **API:** REST API.
+**Penting: gunakan branch database pengembangan, bukan `production`.** Jangan memakai connection string production untuk menjalankan aplikasi lokal, pengujian, atau migrasi selama pengembangan.
 
-## 3. Repository Structure
+1. Buka Neon Console dan pilih proyek database Odette.
+2. Pilih branch `development` yang disediakan untuk pekerjaan pengembangan. Jika branch tersebut belum tersedia, buat branch pengembangan terpisah sesuai kebijakan tim.
+3. Pastikan database yang dipilih adalah `neondb` (atau database pengembangan yang telah ditentukan tim).
+4. Klik **Connect**, pastikan branch yang terpilih adalah branch pengembangan, lalu salin connection string. Gunakan pooled connection jika tersedia.
+5. Jika menyiapkan database pengembangan baru, jalankan isi `docs/database_schema.sql` pada database/branch pengembangan tersebut melalui Neon SQL Editor.
+6. Jangan menjalankan skema atau pengujian pada branch `production`.
+
+Setiap anggota tim sebaiknya memakai branch pengembangan pribadi atau branch bersama yang telah disepakati. Jangan saling menimpa data pengembangan milik anggota tim lain.
+
+## Menjalankan backend
+
+1. Buka terminal dan masuk ke folder backend:
+
+   ```bash
+   cd server
+   ```
+
+2. Salin `.env.example` menjadi `.env`.
+
+   Windows PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   macOS/Linux:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Isi variabel pada `server/.env`:
+
+   - `PORT=5000`
+   - `DATABASE_URL`: connection string dari branch Neon **development**, bukan production.
+   - `JWT_SECRET`: rahasia acak minimal 32 karakter.
+   - `CLIENT_ORIGIN=http://localhost:5500`
+   - `NODE_ENV=development`
+
+   Jangan mengirim atau membagikan isi `.env`, `DATABASE_URL`, maupun `JWT_SECRET` melalui chat, issue, commit, atau Pull Request.
+
+4. Pasang dependensi dan jalankan pemeriksaan:
+
+   ```bash
+   npm ci
+   npm run check
+   npm test
+   ```
+
+5. Jalankan API:
+
+   ```bash
+   npm start
+   ```
+
+6. Periksa endpoint kesehatan di [http://localhost:5000/api/v1/health](http://localhost:5000/api/v1/health). Respons yang diharapkan:
+
+   ```json
+   {
+     "status": "ok",
+     "database": "connected"
+   }
+   ```
+
+API lokal berjalan pada `http://localhost:5000`.
+
+## Menjalankan frontend
+
+Jalankan backend terlebih dahulu. Buka terminal kedua:
+
+1. Masuk ke folder frontend:
+
+   ```bash
+   cd client
+   ```
+
+2. Jalankan server file statis:
+
+   ```bash
+   python -m http.server 5500
+   ```
+
+3. Buka [http://localhost:5500](http://localhost:5500) di browser.
+
+Frontend menggunakan konfigurasi API di `client/config.js`, dengan alamat lokal default `http://localhost:5000/api/v1`. Ubah konfigurasi tersebut hanya jika alamat backend berbeda.
+
+## Pengujian frontend
+
+Dari folder `client/`, jalankan:
+
+```bash
+npm ci
+npm test
+npm run lint
+```
+
+## Konfigurasi lingkungan backend
+
+Backend menggunakan variabel berikut:
+
+| Variabel | Keterangan |
+|---|---|
+| `PORT` | Port layanan (default 5000). |
+| `DATABASE_URL` | Connection string PostgreSQL dari branch pengembangan Neon. |
+| `JWT_SECRET` | Rahasia penandatangan token, minimal 32 karakter. |
+| `CLIENT_ORIGIN` | Origin frontend yang diizinkan oleh CORS. |
+| `NODE_ENV` | Lingkungan aplikasi, gunakan `development` untuk pengembangan lokal. |
+
+Jangan pernah mengunggah file `.env`. Gunakan `.env.example` hanya sebagai contoh nama variabel dan format konfigurasi.
+
+## Struktur repository
 
 ```text
-tif2001-odette-medication-reminder/
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   │   ├── bug_report.md
-│   │   └── feature_request.md
-│   ├── workflows/
-│   │   └── ci.yml
-│   └── pull_request_template.md
-├── client/
-│   └── .env.example
-├── server/
-│   └── .env.example
-├── docs/
-│   ├── api_specifications.md
-│   └── database_schema.sql
-├── .gitignore
-├── LICENSE
-└── README.md
+.github/
+  workflows/       Pemeriksaan otomatis
+client/            Antarmuka pengguna
+server/
+  middleware/      Middleware autentikasi
+  routes/          Endpoint API
+  utils/           Utilitas token
+  db.js            Koneksi PostgreSQL
+  index.js         Titik masuk API
+docs/
+  api_specifications.md
+  database_schema.sql
 ```
 
-### Directory Description
+## Alur kerja Git
 
-- `client/`: tempat pengembangan antarmuka pengguna atau frontend.
-- `server/`: tempat pengembangan backend, API, autentikasi, dan koneksi database.
-- `docs/`: menyimpan dokumentasi API dan rancangan skema database.
-- `.github/ISSUE_TEMPLATE/`: template untuk melaporkan bug dan mengusulkan fitur.
-- `.github/workflows/`: konfigurasi workflow GitHub Actions.
-- `.github/pull_request_template.md`: panduan isi Pull Request.
-- `.env.example`: contoh variabel environment tanpa kredensial asli.
-- `.gitignore`: menentukan file dan folder yang tidak boleh dilacak oleh Git.
+1. Kerjakan perubahan pada branch fitur, bukan langsung pada `main`.
+2. Sebelum mulai, periksa branch aktif dan sinkronkan branch kerja dengan remote.
+3. Buat commit yang menjelaskan perubahan.
+4. Periksa hasil CI dan tinjau diff sebelum membuat Pull Request.
+5. Gabungkan ke `main` hanya setelah pemeriksaan dan persetujuan tim.
 
-## 4. Environment Setup
+## Keamanan
 
-### Prerequisites
+- Jangan menyimpan kredensial atau file `.env` di repository.
+- Jika kredensial pernah terunggah, segera rotasi kredensial tersebut.
+- Jangan menyimpan password pengguna dalam bentuk teks biasa.
+- Endpoint privat memerlukan token dan memeriksa kepemilikan data.
+- Gunakan HTTPS dan pengelolaan rahasia yang aman saat deployment.
+- Jangan gunakan database production untuk pengembangan atau pengujian lokal.
 
-Persiapan pengembangan memerlukan:
+## Dokumentasi
 
-- Git.
-- Node.js dan npm untuk pengembangan aplikasi berbasis JavaScript.
-- Akun GitHub.
-- Akses ke database PostgreSQL Neon saat integrasi database diperlukan.
-
-### Environment Variables
-
-Sebelum aplikasi dijalankan, konfigurasi environment perlu disiapkan berdasarkan file contoh berikut:
-
-- Frontend: `client/.env.example`
-- Backend: `server/.env.example`
-
-Untuk konfigurasi lokal, buat file `.env` pada folder terkait dan isi dengan nilai environment yang sesuai.
-
-Contoh variabel frontend:
-
-```env
-VITE_API_BASE_URL=http://localhost:5000/api/v1
-```
-
-Contoh variabel backend:
-
-```env
-PORT=5000
-DATABASE_URL=your_postgresql_connection_string
-JWT_SECRET=your_long_random_secret
-NODE_ENV=development
-```
-
-Ganti nilai placeholder dengan konfigurasi lokal yang benar. Jangan menaruh password database, JWT secret, atau kredensial asli di README, repository publik, maupun file `.env.example`.
-
-Pastikan file `.env` diabaikan oleh `.gitignore` dan tidak ikut di-commit atau di-push ke GitHub.
-
-### Documentation
-
-Dokumentasi awal proyek tersedia di:
-
-- `docs/api_specifications.md` — rancangan endpoint API.
-- `docs/database_schema.sql` — skema database PostgreSQL.
-
-Dokumentasi tersebut perlu diperbarui apabila desain API atau database berubah selama pengembangan.
-
-## 5. Git and Pull Request Workflow
-
-Proyek ini menggunakan Git dan GitHub untuk kolaborasi serta pengelolaan perubahan kode.
-
-### Development Workflow
-
-1. Sinkronkan branch utama dengan repository remote.
-2. Buat branch baru untuk setiap tugas atau perbaikan.
-3. Lakukan perubahan sesuai issue yang dikerjakan.
-4. Commit perubahan dengan pesan yang jelas.
-5. Push branch ke GitHub.
-6. Buat Pull Request menuju branch `main`.
-7. Minta anggota tim melakukan review dan approval.
-8. Perbaiki perubahan jika diperlukan.
-9. Merge Pull Request setelah persyaratan review terpenuhi.
-10. Sinkronkan kembali branch lokal dengan `main`.
-
-### Branch Naming Convention
-
-Gunakan awalan nama branch sesuai jenis pekerjaan, misalnya:
-
-- `feat/` — penambahan fitur.
-- `fix/` — perbaikan bug.
-- `docs/` — perubahan dokumentasi.
-- `ci/` — konfigurasi Continuous Integration.
-- `chore/` — pemeliharaan repository.
-
-Contoh: `docs/update-readme`.
-
-### Commit Message Convention
-
-Gunakan prefix yang konsisten, misalnya:
-
-- `feat:` untuk fitur baru.
-- `fix:` untuk perbaikan.
-- `docs:` untuk dokumentasi.
-- `ci:` untuk konfigurasi CI.
-- `chore:` untuk pemeliharaan repository.
-
-Contoh:
-
-```text
-docs: improve project README
-```
-
-Perubahan ke `main` harus mengikuti aturan branch protection dan proses review repository. Jangan memasukkan kredensial atau file environment rahasia ke dalam commit.
-
-## 6. Team Roles and Responsibilities
-
-Pembagian tanggung jawab tim:
-
-| Member | Role | Responsibilities |
-|---|---|---|
-| Citra Mayang Sari | Frontend Developer | Mengembangkan antarmuka pengguna, komponen frontend, dan validasi form di sisi klien. |
-| Muhammad Faris Izzan Yasyfa | Backend Developer | Mengembangkan API, autentikasi, logika bisnis, dan integrasi database. |
-| Johan Dwi Andika | DevOps Engineer | Mengelola repository, workflow GitHub Actions, konfigurasi environment, dokumentasi teknis, dan praktik kolaborasi Git. |
-
-Setiap anggota bertanggung jawab untuk menjaga kualitas perubahan, mengikuti alur Pull Request, dan berkoordinasi melalui GitHub Issues serta GitHub Projects.
-
-## 7. DevOps and CI
-
-Repository menggunakan GitHub Actions untuk menjalankan validasi otomatis terhadap struktur dan file penting repository.
-
-Workflow saat ini memeriksa keberadaan beberapa file dokumentasi dan konfigurasi environment contoh.
-
-Validasi struktur repository ini merupakan langkah awal CI dan **belum sama dengan pengujian otomatis aplikasi, linting, atau pengujian integrasi database**. Pemeriksaan tersebut dapat ditambahkan ketika kode frontend dan backend sudah tersedia.
-
-## 8. Project Management
-
-GitHub Issues digunakan untuk mencatat tugas, kebutuhan fitur, dan bug. GitHub Projects digunakan untuk memantau status pekerjaan serta pembagian tugas anggota tim.
-
-Setiap perubahan sebaiknya terkait dengan issue yang relevan dan diajukan melalui Pull Request agar riwayat perubahan dapat ditinjau.
-
-## 9. Security Notes
-
-- Jangan commit file `.env` yang berisi kredensial asli.
-- Jangan menampilkan password database atau JWT secret dalam dokumentasi.
-- Gunakan `.env.example` hanya untuk nama variabel dan placeholder.
-- Jika kredensial terungkap, segera rotasi kredensial tersebut.
-- Tinjau perubahan sebelum menggabungkan Pull Request ke `main`.
-
-## 10. Project Status
-
-Proyek berada dalam tahap pengembangan. Struktur awal repository, dokumentasi dasar, dan konfigurasi validasi repository menjadi fondasi untuk implementasi frontend, backend, autentikasi, serta integrasi database selanjutnya.
+- [Spesifikasi API](docs/api_specifications.md)
+- [Skema database](docs/database_schema.sql)
