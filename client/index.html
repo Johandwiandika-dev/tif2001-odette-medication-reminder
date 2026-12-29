@@ -613,7 +613,15 @@ body[data-theme="dark"] .theme-toggle{background:#26344a;color:#f8d775;border-co
         </div>
 
         <div class="toolbar" style="margin-bottom:16px">
-          <input id="medicineSearch" placeholder="Cari nama obat...">
+          <input id="medicineSearch" placeholder="Cari nama obat..." aria-label="Cari nama atau deskripsi obat">
+          <select id="medicineCategoryFilter" aria-label="Filter kategori obat">
+            <option value="">Semua kategori</option>
+            <option value="Obat Bebas">Obat Bebas</option>
+            <option value="Resep Dokter">Resep Dokter</option>
+            <option value="Vitamin">Vitamin</option>
+            <option value="Suplemen">Suplemen</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
         </div>
 
         <div class="table-wrap">
@@ -622,6 +630,7 @@ body[data-theme="dark"] .theme-toggle{background:#26344a;color:#f8d775;border-co
               <tr>
                 <th>OBAT</th>
                 <th>DOSIS</th>
+                <th>KATEGORI</th>
                 <th>DESKRIPSI</th>
                 <th>AKSI</th>
               </tr>
@@ -629,6 +638,7 @@ body[data-theme="dark"] .theme-toggle{background:#26344a;color:#f8d775;border-co
             <tbody id="medicineTable"></tbody>
           </table>
         </div>
+        <div id="medicinePagination" class="toolbar" style="justify-content:space-between;margin-top:14px" aria-live="polite"></div>
       </div>
     </section>
 
@@ -818,6 +828,11 @@ let activePage = "dashboard";
 let medicines = [];
 let schedules = [];
 let history = [];
+let dashboardStats = null;
+let medicinePageRows = [];
+let medicinePagination = { page: 1, limit: 10, total: 0, totalPages: 0 };
+let medicineSearchTimer = null;
+let medicineRequestSequence = 0;
 
 /*
   Pengingat disimpan di sessionStorage agar tidak terus
@@ -888,18 +903,22 @@ async function authRequest(path, data) {
 ========================================================= */
 
 async function loadData() {
-  const [medicineResult, scheduleResult, historyResult] =
+  const [medicineResult, scheduleResult, historyResult, statsResult] =
     await Promise.all([
-      apiRequest("/medications"),
+      apiRequest("/medications?page=1&limit=100"),
       apiRequest("/reminders"),
-      apiRequest("/history")
+      apiRequest("/history"),
+      apiRequest("/dashboard/stats")
     ]);
+
+  dashboardStats = statsResult.data || null;
 
   medicines = (medicineResult.data || []).map(m => ({
     id: Number(m.id),
     name: m.name || "",
     dose: m.dosage || "",
     description: m.description || "",
+    category: m.category || "Lainnya",
     imageUrl: m.image_url || null
   }));
 
@@ -913,6 +932,8 @@ async function loadData() {
     endDate: s.end_date ? String(s.end_date).slice(0, 10) : "",
     isActive: s.is_active !== false
   }));
+
+  await renderMedicines(1);
 
   history = (historyResult.data || []).map(h => ({
     id: Number(h.id),
@@ -1300,17 +1321,20 @@ function getTodaySchedules() {
 function renderDashboard() {
   const todaySchedules = getTodaySchedules();
 
-  const taken = todaySchedules.filter(
-    s => statusFor(s) === "Diminum"
-  ).length;
+  const taken = dashboardStats
+    ? Number(dashboardStats.taken || 0)
+    : todaySchedules.filter(s => statusFor(s) === "Diminum").length;
+  const missed = dashboardStats
+    ? Number(dashboardStats.missed || 0)
+    : todaySchedules.filter(s => statusFor(s) === "Terlewat").length;
+  const pending = dashboardStats
+    ? Number(dashboardStats.pending || 0)
+    : Math.max(0, todaySchedules.length - taken - missed);
+  const total = dashboardStats
+    ? Number(dashboardStats.total_schedules || 0)
+    : todaySchedules.length;
 
-  const missed = todaySchedules.filter(
-    s => statusFor(s) === "Terlewat"
-  ).length;
-
-  const pending = todaySchedules.length - taken - missed;
-
-  $("statTotal").textContent = todaySchedules.length;
+  $("statTotal").textContent = total;
   $("statTaken").textContent = taken;
   $("statPending").textContent = pending;
   $("statMissed").textContent = missed;
@@ -1388,13 +1412,28 @@ function renderDashboard() {
    DATA OBAT
 ========================================================= */
 
-function renderMedicines() {
-  const query = ($("medicineSearch").value || "").toLowerCase();
+async function renderMedicines(page = medicinePagination.page) {
+  const requestId = ++medicineRequestSequence;
+  const query = $("medicineSearch").value.trim();
+  const category = $("medicineCategoryFilter").value;
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(medicinePagination.limit),
+  });
+  if (query) params.set("search", query);
+  if (category) params.set("category", category);
 
-  const list = medicines.filter(medicine =>
-    medicine.name.toLowerCase().includes(query)
-  );
+  try {
+    const result = await apiRequest("/medications?" + params.toString());
+    if (requestId !== medicineRequestSequence) return;
+    medicinePageRows = result.data || [];
+    medicinePagination = result.pagination || medicinePagination;
+  } catch (error) {
+    if (requestId === medicineRequestSequence) toast(error.message);
+    return;
+  }
 
+  const list = medicinePageRows;
   $("medicineTable").innerHTML = list.length
     ? list.map(medicine => `
         <tr>
@@ -1407,6 +1446,7 @@ function renderMedicines() {
             </div>
           </td>
           <td>${escapeHtml(medicine.dose || "-")}</td>
+          <td>${escapeHtml(medicine.category || "Lainnya")}</td>
           <td>${escapeHtml(medicine.description || "-")}</td>
           <td>
             <div class="row-actions">
@@ -1420,12 +1460,27 @@ function renderMedicines() {
       `).join("")
     : `
       <tr>
-        <td colspan="4" class="empty">Data obat belum tersedia.</td>
+        <td colspan="5" class="empty">Data obat belum tersedia.</td>
       </tr>
     `;
 }
 
-$("medicineSearch").addEventListener("input", renderMedicines);
+  const { page: currentPage, total, totalPages } = medicinePagination;
+  $("medicinePagination").innerHTML = total
+    ? `<span class="small-text">Menampilkan ${(currentPage - 1) * medicinePagination.limit + 1}–${Math.min(currentPage * medicinePagination.limit, total)} dari ${total} obat</span>
+       <div class="row-actions">
+         <button class="btn btn-ghost" type="button" ${currentPage <= 1 ? "disabled" : ""} onclick="renderMedicines(${currentPage - 1})">Sebelumnya</button>
+         <span class="small-text">Halaman ${currentPage} dari ${totalPages}</span>
+         <button class="btn btn-ghost" type="button" ${currentPage >= totalPages ? "disabled" : ""} onclick="renderMedicines(${currentPage + 1})">Berikutnya</button>
+       </div>`
+    : '<span class="small-text">Tidak ada obat yang sesuai dengan pencarian.</span>';
+}
+
+$("medicineSearch").addEventListener("input", () => {
+  clearTimeout(medicineSearchTimer);
+  medicineSearchTimer = setTimeout(() => renderMedicines(1), 300);
+});
+$("medicineCategoryFilter").addEventListener("change", () => renderMedicines(1));
 
 $("addMedicineBtn").addEventListener("click", () => openMedicine());
 
@@ -1439,6 +1494,7 @@ function openMedicine(id = null) {
     name: "",
     dose: "",
     description: "",
+    category: "Lainnya",
     imageUrl: null
   };
 
@@ -1460,6 +1516,14 @@ function openMedicine(id = null) {
             placeholder="Contoh: 500 mg · 1 tablet">
         </div>
 
+        <div class="field">
+          <label>Kategori obat</label>
+          <select name="category">
+            ${["Obat Bebas", "Resep Dokter", "Vitamin", "Suplemen", "Lainnya"].map(category => `
+              <option value="${category}" ${data.category === category ? "selected" : ""}>${category}</option>
+            `).join("")}
+          </select>
+        </div>
         <div class="field">
           <label>Deskripsi (opsional)</label>
           <textarea name="description" rows="3"
@@ -1492,7 +1556,8 @@ function openMedicine(id = null) {
     const payload = {
       name: String(form.get("name") || "").trim(),
       dosage: String(form.get("dose") || "").trim(),
-      description: String(form.get("description") || "").trim()
+      description: String(form.get("description") || "").trim(),
+      category: String(form.get("category") || "Lainnya")
     };
 
     if (!payload.name) {
