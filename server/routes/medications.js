@@ -2,22 +2,10 @@ const express = require('express');
 const pool = require('../db');
 const crypto = require('node:crypto');
 const { uploadImage, deleteImage, imageUrl, ALLOWED_TYPES } = require('../utils/storage');
+const { parsePagination } = require('../utils/pagination');
 
 const router = express.Router();
 const CATEGORIES = ['Obat Bebas', 'Resep Dokter', 'Vitamin', 'Suplemen', 'Lainnya'];
-const DEFAULT_LIMIT = 10;
-const MAX_LIMIT = 100;
-
-function parsePagination(query) {
-  const parsedPage = Number.parseInt(query.page, 10);
-  const parsedLimit = Number.parseInt(query.limit, 10);
-  const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0
-    ? Math.min(MAX_LIMIT, parsedLimit)
-    : DEFAULT_LIMIT;
-  return { page, limit };
-}
-
 router.get('/', async (req, res, next) => {
   try {
     const { page, limit } = parsePagination(req.query);
