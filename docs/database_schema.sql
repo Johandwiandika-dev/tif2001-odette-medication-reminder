@@ -19,11 +19,15 @@ CREATE TABLE IF NOT EXISTS medications (
   name VARCHAR(150) NOT NULL,
   dosage VARCHAR(100) NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
+  category VARCHAR(60) NOT NULL DEFAULT 'Lainnya',
   image_key TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE medications ADD COLUMN IF NOT EXISTS category VARCHAR(60) NOT NULL DEFAULT 'Lainnya';
+
 CREATE INDEX IF NOT EXISTS medications_user_id_idx ON medications(user_id);
+CREATE INDEX IF NOT EXISTS medications_user_category_idx ON medications(user_id, category);
 CREATE INDEX IF NOT EXISTS medications_image_key_idx ON medications(image_key) WHERE image_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS reminders (
