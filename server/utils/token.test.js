@@ -13,8 +13,10 @@ test('token yang sah dapat diverifikasi', () => {
 
 test('token yang telah diubah ditolak', () => {
   const token = createToken({ sub: 7 });
-  const changed = token.slice(0, -1) + (token.endsWith('a') ? 'b' : 'a');
-  assert.throws(() => verifyToken(changed));
+  const [header, payload, signature] = token.split('.');
+  const replacement = signature[0] === 'A' ? 'B' : 'A';
+  const changed = [header, payload, replacement + signature.slice(1)].join('.');
+  assert.throws(() => verifyToken(changed), /tanda tangan/i);
 });
 
 test('token kedaluwarsa ditolak', () => {

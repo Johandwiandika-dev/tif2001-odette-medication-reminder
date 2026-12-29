@@ -12,7 +12,7 @@ Branch `feature/fullstack-integration` menjadi ruang integrasi frontend, backend
 - **Dokumentasi:** `docs/`.
 - **Otomatisasi:** GitHub Actions pada `.github/workflows/`.
 
-Backend menyediakan autentikasi, CRUD obat, CRUD pengingat, riwayat konsumsi, dan pemeriksaan kesehatan layanan. Frontend terhubung ke API untuk autentikasi, pengelolaan obat, jadwal, dan riwayat.
+Backend menyediakan autentikasi, CRUD obat, pencarian nama/deskripsi, filter kategori, pagination, CRUD pengingat, riwayat konsumsi, statistik dashboard, upload foto obat ke Neon Object Storage, dan pemeriksaan kesehatan layanan. Frontend terhubung ke API untuk autentikasi, pengelolaan obat, jadwal, dan riwayat.
 
 Aplikasi masih dalam tahap pengembangan. Notifikasi ketika browser tertutup dan pengujian end-to-end masih menjadi pekerjaan lanjutan. Jangan gunakan versi ini sebagai aplikasi produksi sebelum pengujian keamanan dan fungsional selesai.
 
@@ -35,6 +35,7 @@ Persyaratan:
 4. Klik **Connect**, pastikan branch yang terpilih adalah branch pengembangan, lalu salin connection string. Gunakan pooled connection jika tersedia.
 5. Jika menyiapkan database pengembangan baru, jalankan isi `docs/database_schema.sql` pada database/branch pengembangan tersebut melalui Neon SQL Editor.
 6. Jangan menjalankan skema atau pengujian pada branch `production`.
+7. Jalankan migrasi tambahan `docs/migrations/005_medication_category.sql` pada branch `development` untuk menambahkan kategori obat.
 
 Setiap anggota tim sebaiknya memakai branch pengembangan pribadi atau branch bersama yang telah disepakati. Jangan saling menimpa data pengembangan milik anggota tim lain.
 
@@ -67,6 +68,8 @@ Setiap anggota tim sebaiknya memakai branch pengembangan pribadi atau branch ber
    - `JWT_SECRET`: rahasia acak minimal 32 karakter.
    - `CLIENT_ORIGIN=http://localhost:5500`
    - `NODE_ENV=development`
+   - `NEON_STORAGE_BUCKET`: nama bucket Neon Object Storage (default `medication-images`).
+   - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`: kredensial dan endpoint S3-compatible Neon Object Storage. Jangan masukkan nilai asli ke repository.
 
    Jangan mengirim atau membagikan isi `.env`, `DATABASE_URL`, maupun `JWT_SECRET` melalui chat, issue, commit, atau Pull Request.
 
@@ -147,11 +150,12 @@ Jangan pernah mengunggah file `.env`. Gunakan `.env.example` hanya sebagai conto
 client/            Antarmuka pengguna
 server/
   middleware/      Middleware autentikasi
-  routes/          Endpoint API
-  utils/           Utilitas token
+  routes/          Endpoint API, termasuk statistik dashboard
+  utils/           Utilitas token dan penyimpanan gambar
   db.js            Koneksi PostgreSQL
   index.js         Titik masuk API
 docs/
+  migrations/      Migrasi database tambahan
   api_specifications.md
   database_schema.sql
 ```

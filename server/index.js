@@ -7,6 +7,7 @@ const authRoutes = require('./routes/auth');
 const medicationRoutes = require('./routes/medications');
 const reminderRoutes = require('./routes/reminders');
 const historyRoutes = require('./routes/history');
+const dashboardRoutes = require('./routes/dashboard');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -43,6 +44,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/medications', requireAuth, medicationRoutes);
 app.use('/api/v1/reminders', requireAuth, reminderRoutes);
 app.use('/api/v1/history', requireAuth, historyRoutes);
+app.use('/api/v1/dashboard', requireAuth, dashboardRoutes);
 
 app.use((req, res) => res.status(404).json({ message: 'Alamat API tidak ditemukan.' }));
 app.use((error, _req, res, _next) => {
