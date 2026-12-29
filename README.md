@@ -152,10 +152,10 @@ server/
   middleware/      Middleware autentikasi
   routes/          Endpoint API, termasuk statistik dashboard
   utils/           Utilitas token dan penyimpanan gambar
-  migrations/      Migrasi database tambahan
   db.js            Koneksi PostgreSQL
   index.js         Titik masuk API
 docs/
+  migrations/      Migrasi database tambahan
   api_specifications.md
   database_schema.sql
 ```
