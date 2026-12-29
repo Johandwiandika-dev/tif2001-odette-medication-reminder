@@ -19,10 +19,12 @@ CREATE TABLE IF NOT EXISTS medications (
   name VARCHAR(150) NOT NULL,
   dosage VARCHAR(100) NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
+  image_key TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS medications_user_id_idx ON medications(user_id);
+CREATE INDEX IF NOT EXISTS medications_image_key_idx ON medications(image_key) WHERE image_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS reminders (
   id SERIAL PRIMARY KEY,
