@@ -2,21 +2,71 @@
 const pool = require('../config/db');
 
 // GET: Mengambil seluruh obat milik pengguna
+
+// GET: Mengambil data obat dengan pencarian dan pagination
 const getAllMedications = async (req, res) => {
   try {
     const userId = req.user.id;
 
+    // Parameter pencarian dan pagination
+    const search = String(req.query.search ?? '').trim();
+
+    const page = req.query.page === undefined
+      ? 1
+      : Number(req.query.page);
+
+    const limit = req.query.limit === undefined
+      ? 10
+      : Number(req.query.limit);
+
+    // Validasi pagination
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      return res.status(400).json({
+        message: 'Parameter page atau limit tidak valid. Limit maksimal 100.',
+      });
+    }
+
+    const offset = (page - 1) * limit;
+
+    // Pencarian dan pengambilan data obat
     const result = await pool.query(
       `SELECT id, user_id, name, dosage, description, created_at
        FROM medications
        WHERE user_id = $1
-       ORDER BY created_at DESC`,
-      [userId]
+       AND name ILIKE $2
+       ORDER BY created_at DESC
+       LIMIT $3 OFFSET $4`,
+      [userId, `%${search}%`, limit, offset]
     );
+
+    // Menghitung seluruh data sesuai pencarian
+    const countResult = await pool.query(
+      `SELECT COUNT(*) AS total
+       FROM medications
+       WHERE user_id = $1
+       AND name ILIKE $2`,
+      [userId, `%${search}%`]
+    );
+
+    const total = Number(countResult.rows[0].total);
+    const totalPages = Math.ceil(total / limit);
 
     return res.status(200).json({
       message: 'Data obat berhasil diambil.',
-      total: result.rows.length,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
       medications: result.rows,
     });
   } catch (error) {

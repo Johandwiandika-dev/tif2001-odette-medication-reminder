@@ -33,18 +33,60 @@ describe('Pengujian API Medication', () => {
   });
 
   test('GET seluruh obat berhasil', async () => {
-    pool.query.mockResolvedValueOnce({
-      rows: [medicationData],
-    });
-
-    const response = await request(app)
-      .get('/api/v1/medications')
-      .set('Authorization', `Bearer ${token}`);
-
-    expect(response.statusCode).toBe(200);
-    expect(response.body.total).toBe(1);
-    expect(response.body.medications[0].name).toBe('Paracetamol');
+  // Query pertama: mengambil daftar obat
+  pool.query.mockResolvedValueOnce({
+    rows: [medicationData],
   });
+
+  // Query kedua: menghitung total obat
+  pool.query.mockResolvedValueOnce({
+    rows: [{ total: '1' }],
+  });
+
+  const response = await request(app)
+    .get('/api/v1/medications')
+    .set('Authorization', `Bearer ${token}`);
+
+  expect(response.statusCode).toBe(200);
+  expect(response.body.pagination.total).toBe(1);
+  expect(response.body.pagination.page).toBe(1);
+  expect(response.body.pagination.limit).toBe(10);
+  expect(response.body.medications[0].name).toBe('Paracetamol');
+});
+
+test('GET obat dengan pencarian dan pagination berhasil', async () => {
+  pool.query.mockResolvedValueOnce({
+    rows: [medicationData],
+  });
+
+  pool.query.mockResolvedValueOnce({
+    rows: [{ total: '15' }],
+  });
+
+  const response = await request(app)
+    .get('/api/v1/medications?search=para&page=2&limit=5')
+    .set('Authorization', `Bearer ${token}`);
+
+  expect(response.statusCode).toBe(200);
+  expect(response.body.pagination.total).toBe(15);
+  expect(response.body.pagination.page).toBe(2);
+  expect(response.body.pagination.limit).toBe(5);
+  expect(response.body.pagination.totalPages).toBe(3);
+  expect(response.body.pagination.hasNextPage).toBe(true);
+  expect(response.body.pagination.hasPreviousPage).toBe(true);
+
+  expect(pool.query).toHaveBeenCalledTimes(2);
+  expect(pool.query.mock.calls[0][1]).toEqual([1, '%para%', 5, 5]);
+});
+
+test('GET obat menolak parameter pagination tidak valid', async () => {
+  const response = await request(app)
+    .get('/api/v1/medications?page=0&limit=10')
+    .set('Authorization', `Bearer ${token}`);
+
+  expect(response.statusCode).toBe(400);
+  expect(pool.query).not.toHaveBeenCalled();
+});
 
   test('GET detail obat berhasil', async () => {
     pool.query.mockResolvedValueOnce({
